@@ -36,8 +36,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${sourceSans.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col bg-[#F7FAFC] font-sans text-[#1F2933]">
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${sourceSans.variable} h-full antialiased`}
+    >
+      <body
+        suppressHydrationWarning
+        className="flex min-h-full flex-col bg-[#F7FAFC] font-sans text-[#1F2933]"
+      >
         <Header />
         <div className="flex-1">{children}</div>
         <Footer />

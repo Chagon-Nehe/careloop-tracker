@@ -1,7 +1,6 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { compare } from "bcryptjs";
-import { PrismaAdapter } from "@auth/prisma-adapter";
 import { authConfig } from "@/auth.config";
 import { prisma } from "@/lib/prisma";
 import { LoginSchema } from "@/lib/auth-schemas";
@@ -9,7 +8,7 @@ import type { Role } from "@/lib/types";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
-  adapter: PrismaAdapter(prisma),
+  session: { strategy: "jwt" },
   providers: [
     Credentials({
       name: "Credentials",
@@ -24,11 +23,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
 
         const { email, password } = parsed.data;
-        const user = await prisma.user.findUnique({
-          where: { email: email.toLowerCase() },
-        });
+        let user;
+        try {
+          user = await prisma.user.findUnique({
+            where: { email: email.toLowerCase() },
+          });
+        } catch {
+          return null;
+        }
 
-        if (!user?.passwordHash || user.deactivatedAt) {
+        if (!user?.passwordHash) {
           return null;
         }
 

@@ -2,7 +2,6 @@
 
 import { hash } from "bcryptjs";
 import { AuthError } from "next-auth";
-import { redirect } from "next/navigation";
 import { signIn, signOut } from "@/auth";
 import {
   AuthFormState,
@@ -10,7 +9,6 @@ import {
   RegisterSchema,
 } from "@/lib/auth-schemas";
 import { prisma } from "@/lib/prisma";
-import type { Role } from "@/lib/types";
 
 export async function register(
   _prevState: AuthFormState,
@@ -34,9 +32,14 @@ export async function register(
   const { name, email, password, role, org } = parsed.data;
   const normalizedEmail = email.toLowerCase();
 
-  const existing = await prisma.user.findUnique({
-    where: { email: normalizedEmail },
-  });
+  let existing;
+  try {
+    existing = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+    });
+  } catch {
+    return { message: "Database unavailable. Please try again later." };
+  }
 
   if (existing) {
     return {
@@ -53,7 +56,7 @@ export async function register(
         name,
         email: normalizedEmail,
         passwordHash,
-        role: role as Role,
+        role: role.toUpperCase() as import("@prisma/client").Role,
         org: org || null,
       },
     });
@@ -75,6 +78,7 @@ export async function register(
   }
 
   return { message: null };
+  
 }
 
 export async function authenticate(
