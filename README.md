@@ -13,18 +13,22 @@ CareLoop Tracker follows a screening result from the day it is issued until the 
 - Next.js (App Router)
 - TypeScript (strict)
 - Tailwind CSS
-- Auth.js v5 (planned) / Clerk alternative
-- PostgreSQL + Prisma (planned)
+- Auth.js v5
+- PostgreSQL + Prisma 6
 - Vercel hosting
 
 ## Getting Started
 
 ```bash
 npm install
+npm run db:generate
+npm run db:push
 npm run dev
 ```
 
-Open http://localhost:3000
+Before running these commands, copy `.env.example` to `.env` and set `DATABASE_URL` to the PostgreSQL database and `AUTH_SECRET` to a generated secret. `npm run db:push` applies the shared Prisma schema to the configured database.
+
+Open http://localhost:3000. `npm run build` runs `prisma generate` before the Next.js production build.
 
 ```bash
 npm run lint

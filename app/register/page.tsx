@@ -9,17 +9,18 @@ import { getActiveUser } from "@/lib/session";
 export const metadata: Metadata = { title: "Request an account" };
 
 async function RegisterContent() {
-  if (await getActiveUser()) redirect("/cases");
+  if (await getActiveUser()) redirect("/profile");
 
   return (
     <div className="max-w-md">
-      <h1 className={headingClass}>Request an account</h1>
+      <h1 className={headingClass}>Create an account</h1>
       <p className="mt-1 text-muted">
-        A coordinator reviews every request before you can sign in.
+        New accounts start as clinicians. Contact a coordinator if your role
+        needs to change.
       </p>
       <RegisterForm />
       <p className="mt-5 text-sm text-muted">
-        Already approved?{" "}
+        Already have an account?{" "}
         <Link href="/login" className={linkClass}>
           Sign in
         </Link>
@@ -33,9 +34,10 @@ export default function RegisterPage() {
     <Suspense
       fallback={
         <div className="max-w-md" aria-busy="true">
-          <h1 className={headingClass}>Request an account</h1>
+          <h1 className={headingClass}>Create an account</h1>
           <p className="mt-1 text-muted">
-            A coordinator reviews every request before you can sign in.
+            New accounts start as clinicians. Contact a coordinator if your role
+            needs to change.
           </p>
           <p className="mt-5 text-sm text-muted" role="status">
             Checking your session...

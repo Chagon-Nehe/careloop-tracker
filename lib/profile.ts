@@ -15,8 +15,7 @@ const profileSelect = {
 
 type ProfileRow = Prisma.UserGetPayload<{ select: typeof profileSelect }>;
 
-function toDTO(row: ProfileRow): ProfileDTO | null {
-  if (!row.role) return null;
+function toDTO(row: ProfileRow): ProfileDTO {
   return { ...row, role: row.role, createdAt: row.createdAt.toISOString() };
 }
 
@@ -28,7 +27,7 @@ export async function getProfile(userId: string): Promise<ProfileDTO | null> {
   return row ? toDTO(row) : null;
 }
 
-/** Returns null if the user no longer exists or has no assigned role. */
+/** Returns null if the user no longer exists. */
 export async function updateProfile(
   userId: string,
   input: ProfileUpdateInput

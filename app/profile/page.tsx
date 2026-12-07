@@ -1,17 +1,18 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Profile from "@/components/Profile";
 import ProfileForm from "@/components/ProfileForm";
-import { auth } from "@/lib/auth";
 import { getProfile } from "@/lib/profile";
+import { getActiveUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Profile · CareLoop Tracker" };
 
-export default async function ProfilePage() {
-  const session = await auth();
-  if (!session?.user) redirect("/login");
+async function ProfileContent() {
+  const user = await getActiveUser();
+  if (!user) redirect("/login");
 
-  const profile = await getProfile(session.user.id);
+  const profile = await getProfile(user.id);
   if (!profile) redirect("/login"); // account was deleted
 
   return (
@@ -33,5 +34,19 @@ export default async function ProfilePage() {
         <ProfileForm profile={profile} />
       </section>
     </div>
+  );
+}
+
+export default function ProfilePage() {
+  return (
+    <Suspense
+      fallback={
+        <p className="text-sm text-muted" role="status">
+          Loading your profile...
+        </p>
+      }
+    >
+      <ProfileContent />
+    </Suspense>
   );
 }

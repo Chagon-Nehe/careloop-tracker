@@ -4,12 +4,8 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { isRole } from "@/lib/roles";
-import {
-  DUMMY_HASH,
-  clearFailedLogins,
-  lockMinutesLeft,
-  registerFailedLogin,
-} from "@/lib/loginThrottle";
+
+const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 12);
 
 const credentialsSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
@@ -33,26 +29,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           where: { email: parsed.data.email.toLowerCase() },
         });
 
-        if (!user) {
+        if (!user?.passwordHash || user.deactivatedAt) {
           await bcrypt.compare(password, DUMMY_HASH);
           return null;
         }
 
-        // A locked account rejects everyone, even with the right password.
-        if (lockMinutesLeft(user.lockedUntil) > 0) return null;
-
         const valid = await bcrypt.compare(password, user.passwordHash);
-        if (!valid) {
-          await registerFailedLogin(user.id);
-          return null;
-        }
+        if (!valid) return null;
 
-        await clearFailedLogins(user.id);
-
-        // Only approved accounts with a granted role can ever sign in.
-        if (user.status !== "active" || !user.role) return null;
-
-        return { id: user.id, name: user.name, email: user.email, role: user.role };
+        return {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+        };
       },
     }),
   ],

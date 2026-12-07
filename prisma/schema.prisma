@@ -4,122 +4,128 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 enum Role {
-  COORDINATOR
-  CLINICIAN
-  LAB_STAFF
-}
-
-enum AccountStatus {
-  pending
-  active
-  rejected
+  coordinator
+  clinician
+  lab_staff
 }
 
 enum CaseStatus {
-  OPEN
-  REFERRED
-  CLOSED
+  open
+  in_progress
+  referred
+  treated
+  closed
 }
 
 enum ReferralStatus {
-  PENDING
-  ACCEPTED
-  REJECTED
-  CANCELLED
-}
-
-enum TimelineEventType {
-  CREATED
-  UPDATED
-  REFERRAL_SENT
-  REFERRAL_ACCEPTED
-  REFERRAL_REJECTED
-  REFERRAL_CANCELLED
-  NOTE
-  CLOSED
+  pending
+  accepted
+  rejected
+  cancelled
 }
 
 model User {
-  id                 String        @id @default(cuid())
-  name               String
-  email              String        @unique
-  passwordHash       String
-  role               Role?
-  requestedRole      Role
-  status             AccountStatus @default(active)
-  org                String?
-  mustChangePassword Boolean       @default(false)
-  failedLoginCount   Int           @default(0)
-  lockedUntil        DateTime?
-  approvedById       String?
-  approvedBy         User?         @relation("AccountApprovals", fields: [approvedById], references: [id], onDelete: SetNull)
-  approvedAt         DateTime?
-  createdAt          DateTime      @default(now())
-  updatedAt          DateTime      @updatedAt
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  passwordHash  String?
+  role          Role      @default(clinician)
+  org           String?
+  deactivatedAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
-  approvedAccounts  User[]          @relation("AccountApprovals")
+  accounts Account[]
+  sessions Session[]
+
   ownedCases        Case[]          @relation("CaseOwner")
   closedCases       Case[]          @relation("CaseClosedBy")
-  referralsSent     Referral[]      @relation("ReferralFrom")
-  referralsReceived Referral[]      @relation("ReferralTo")
+  sentReferrals     Referral[]      @relation("ReferralFrom")
+  receivedReferrals Referral[]      @relation("ReferralTo")
   timelineEvents    TimelineEvent[]
+}
 
-  @@index([status])
-  @@index([approvedById])
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
 }
 
 model Case {
   id             String     @id @default(cuid())
   patientCode    String
   resultIssuedAt DateTime
-  status         CaseStatus @default(OPEN)
-  // Needed for the "overdue" filter in the coordinator queue (Week 05).
-  nextStepDueAt  DateTime?
-  // Optional so a case can be "unassigned".
+  status         CaseStatus @default(open)
   ownerId        String?
-  owner          User?      @relation("CaseOwner", fields: [ownerId], references: [id])
   closureNote    String?
   closedById     String?
-  closedBy       User?      @relation("CaseClosedBy", fields: [closedById], references: [id])
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
 
+  owner     User?           @relation("CaseOwner", fields: [ownerId], references: [id])
+  closedBy  User?           @relation("CaseClosedBy", fields: [closedById], references: [id])
   referrals Referral[]
   timeline  TimelineEvent[]
-
-  @@index([status])
-  @@index([ownerId])
 }
 
 model Referral {
   id         String         @id @default(cuid())
   caseId     String
-  case       Case           @relation(fields: [caseId], references: [id], onDelete: Cascade)
   fromUserId String
-  fromUser   User           @relation("ReferralFrom", fields: [fromUserId], references: [id])
   toUserId   String
-  toUser     User           @relation("ReferralTo", fields: [toUserId], references: [id])
-  status     ReferralStatus @default(PENDING)
+  status     ReferralStatus @default(pending)
   notes      String?
   createdAt  DateTime       @default(now())
   updatedAt  DateTime       @updatedAt
 
-  @@index([caseId])
-  @@index([toUserId, status])
+  case     Case @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  fromUser User @relation("ReferralFrom", fields: [fromUserId], references: [id])
+  toUser   User @relation("ReferralTo", fields: [toUserId], references: [id])
 }
 
 model TimelineEvent {
-  id          String            @id @default(cuid())
+  id          String   @id @default(cuid())
   caseId      String
-  case        Case              @relation(fields: [caseId], references: [id], onDelete: Cascade)
-  type        TimelineEventType
+  type        String
   message     String
-  createdById String
-  createdBy   User              @relation(fields: [createdById], references: [id])
-  createdAt   DateTime          @default(now())
+  createdById String?
+  createdAt   DateTime @default(now())
 
-  @@index([caseId, createdAt])
+  case      Case  @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  createdBy User? @relation(fields: [createdById], references: [id])
 }

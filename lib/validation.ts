@@ -36,10 +36,11 @@ const isoDate = z
   }, "Enter a valid date")
   .transform((s) => new Date(`${s}T00:00:00.000Z`));
 
-const pastDate = isoDate.refine((d) => d.getTime() <= Date.now(), "Date cannot be in the future");
+const pastDate = isoDate.refine(
+  (d) => d.getTime() <= Date.now(),
+  "Date cannot be in the future"
+);
 const optionalPastDate = z.preprocess(emptyToUndefined, pastDate.optional());
-
-const roleSchema = z.enum(["COORDINATOR", "CLINICIAN", "LAB_STAFF"]);
 
 const newPassword = z
   .string()
@@ -57,7 +58,6 @@ export const registerSchema = z.object({
   name: z.string().trim().min(2, "Enter your full name").max(100),
   email: z.string().trim().toLowerCase().email("Enter a valid email address"),
   password: newPassword,
-  requestedRole: roleSchema,
   org: optionalText(120),
 });
 
@@ -81,18 +81,6 @@ export const changePasswordSchema = z
     message: "Choose a password different from your current one",
   });
 
-export const forcedPasswordSchema = z
-  .object({ newPassword, confirmPassword: z.string() })
-  .refine((d) => d.newPassword === d.confirmPassword, {
-    path: ["confirmPassword"],
-    message: "The two passwords do not match",
-  });
-
-export const decideAccountSchema = z.discriminatedUnion("decision", [
-  z.object({ decision: z.literal("approve"), role: roleSchema }),
-  z.object({ decision: z.literal("reject") }),
-]);
-
 // ---- Cases ----
 
 const patientCode = z
@@ -108,10 +96,13 @@ export const createCaseSchema = z
     patientNotifiedAt: optionalPastDate,
     ownerId: z.string().min(1, "Choose an owner"),
   })
-  .refine((c) => !c.patientNotifiedAt || c.patientNotifiedAt >= c.resultIssuedAt, {
-    path: ["patientNotifiedAt"],
-    message: "Notification cannot be before the result date",
-  });
+  .refine(
+    (c) => !c.patientNotifiedAt || c.patientNotifiedAt >= c.resultIssuedAt,
+    {
+      path: ["patientNotifiedAt"],
+      message: "Notification cannot be before the result date",
+    }
+  );
 
 // PATCH sends the full editable state. An empty date or reason clears it,
 // and an empty ownerId means unassigned.
@@ -119,7 +110,10 @@ export const updateCaseSchema = z.object({
   patientCode,
   patientNotifiedAt: optionalPastDate,
   delayReason: optionalText(500),
-  ownerId: z.preprocess((v) => (v === "" ? null : v), z.string().min(1).nullable()),
+  ownerId: z.preprocess(
+    (v) => (v === "" ? null : v),
+    z.string().min(1).nullable()
+  ),
 });
 
 export const closeCaseSchema = z.object({
@@ -151,8 +145,6 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type ProfileInput = z.infer<typeof profileSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
-export type ForcedPasswordInput = z.infer<typeof forcedPasswordSchema>;
-export type DecideAccountInput = z.infer<typeof decideAccountSchema>;
 export type CreateCaseInput = z.infer<typeof createCaseSchema>;
 export type UpdateCaseInput = z.infer<typeof updateCaseSchema>;
 export type CloseCaseInput = z.infer<typeof closeCaseSchema>;

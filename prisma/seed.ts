@@ -11,19 +11,19 @@ const users: { name: string; email: string; role: Role; org: string | null }[] =
     {
       name: "Cora Coordinator",
       email: "coordinator@careloop.test",
-      role: "COORDINATOR",
+      role: "coordinator",
       org: "Screening Programme Office",
     },
     {
       name: "Cliff Clinician",
       email: "clinician@careloop.test",
-      role: "CLINICIAN",
+      role: "clinician",
       org: "District Hospital",
     },
     {
       name: "Lulu Lab",
       email: "lab@careloop.test",
-      role: "LAB_STAFF",
+      role: "lab_staff",
       org: "Central Laboratory",
     },
   ];
@@ -35,7 +35,7 @@ async function main() {
     await prisma.user.upsert({
       where: { email: user.email },
       update: {},
-      create: { ...user, requestedRole: user.role, passwordHash },
+      create: { ...user, passwordHash },
     });
   }
 

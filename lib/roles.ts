@@ -1,9 +1,9 @@
 import type { Role } from "@prisma/client";
 
 export const ROLE_LABELS: Record<Role, string> = {
-  COORDINATOR: "Coordinator",
-  CLINICIAN: "Clinician",
-  LAB_STAFF: "Lab staff",
+  coordinator: "Coordinator",
+  clinician: "Clinician",
+  lab_staff: "Lab staff",
 };
 
 export const ROLES = Object.keys(ROLE_LABELS) as Role[];

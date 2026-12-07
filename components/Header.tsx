@@ -12,7 +12,7 @@ export default async function Header() {
     <header className="bg-primary text-white">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
         <Link
-          href={session?.user ? "/cases" : "/"}
+          href={session?.user ? "/profile" : "/"}
           className="text-lg font-semibold"
         >
           CareLoop Tracker

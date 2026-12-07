@@ -9,7 +9,7 @@ import { getActiveUser } from "@/lib/session";
 export const metadata: Metadata = { title: "Sign in" };
 
 async function LoginContent() {
-  if (await getActiveUser()) redirect("/cases");
+  if (await getActiveUser()) redirect("/profile");
 
   return (
     <div className="max-w-md">

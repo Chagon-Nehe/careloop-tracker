@@ -10,12 +10,9 @@ export interface SessionUser {
   email: string;
   role: Role;
   org: string | null;
-  mustChangePassword: boolean;
 }
 
-// The signed-in, approved user, or null. Role and status come from the database
-// on every request, so a demoted or rejected person loses access straight away.
-// Cached per request so the header and the page share one lookup.
+// Role and deactivation state come from the database on every request.
 export const getActiveUser = cache(async (): Promise<SessionUser | null> => {
   const session = await auth();
   if (!session?.user?.id) return null;
@@ -27,13 +24,12 @@ export const getActiveUser = cache(async (): Promise<SessionUser | null> => {
       name: true,
       email: true,
       role: true,
-      status: true,
       org: true,
-      mustChangePassword: true,
+      deactivatedAt: true,
     },
   });
 
-  if (!user || user.status !== "active" || !user.role) return null;
+  if (!user || user.deactivatedAt) return null;
 
   return {
     id: user.id,
@@ -41,21 +37,17 @@ export const getActiveUser = cache(async (): Promise<SessionUser | null> => {
     email: user.email,
     role: user.role,
     org: user.org,
-    mustChangePassword: user.mustChangePassword,
   };
 });
 
-// For pages. Sends visitors to the login page, and anyone whose password was
-// reset to /change-password, from everywhere except that page itself.
-export async function requireUser(options: { allowPasswordChange?: boolean } = {}): Promise<SessionUser> {
+export async function requireUser(): Promise<SessionUser> {
   const user = await getActiveUser();
   if (!user) redirect("/login");
-  if (user.mustChangePassword && !options.allowPasswordChange) redirect("/change-password");
   return user;
 }
 
 export async function requireRole(...roles: Role[]): Promise<SessionUser> {
   const user = await requireUser();
-  if (!roles.includes(user.role)) redirect("/cases");
+  if (!roles.includes(user.role)) redirect("/profile");
   return user;
 }

@@ -14,6 +14,20 @@ export const metadata: Metadata = {
   title: "CareLoop Tracker",
   description:
     "Follow every screening result from issue to treatment, with one named owner for the next step.",
+  openGraph: {
+    title: "CareLoop Tracker",
+    description:
+      "Follow every screening result from issue to treatment, with one named owner for the next step.",
+    siteName: "CareLoop Tracker",
+    locale: "en_US",
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "CareLoop Tracker",
+    description:
+      "Follow every screening result from issue to treatment, with one named owner for the next step.",
+  },
 };
 
 export default function RootLayout({
